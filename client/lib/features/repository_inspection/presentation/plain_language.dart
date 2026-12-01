@@ -21,6 +21,20 @@ String priorityLabel(Priority priority) => switch (priority) {
   Priority.goodToKnow => 'Good to know',
 };
 
+/// "High", "Medium" or "Low" for a finding's confidence, never just a colour.
+String confidenceName(String confidence) {
+  final trimmed = confidence.trim();
+  if (trimmed.isEmpty) return 'Not stated';
+  final normalised = trimmed.toLowerCase();
+  return normalised[0].toUpperCase() + normalised.substring(1);
+}
+
+/// "High confidence", "Medium confidence", or "Not stated".
+String confidenceLabel(String confidence) {
+  final name = confidenceName(confidence);
+  return name == 'Not stated' ? name : '$name confidence';
+}
+
 /// Highest priority first.
 int comparePriority(CodebaseFinding a, CodebaseFinding b) =>
     priorityOf(a.severity).index.compareTo(priorityOf(b.severity).index);
