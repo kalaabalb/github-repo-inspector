@@ -43,8 +43,17 @@ Handoff note for the current implementation. Product and architecture decisions 
 - Generated platform folders (android/ios/macos/...) no longer trigger deep-path/TODO findings.
 - `GITHUB_TOKEN` support (only sent to api.github.com); `docs/deployment.md` for the live demo.
 - Dockerfile runs as non-root with a healthcheck.
-- API tests: 125 passing in the authoring environment. The Dart change in this step is tiny
-  ("and N more" wording) and has not been compiled.
+- API tests: 126 passing. CI (api-tests and client-tests, including Flutter analyze/test) is green on
+  `e57b4da`: https://github.com/kalaabalb/github-repo-inspector/actions/runs/46558010807
+- The public install works: `pip install "git+https://github.com/kalaabalb/github-repo-inspector.git#subdirectory=api"`
+  then `repo-inspector --version` / `repo-inspector sample`.
+- `python -m app.cli` is kept as a tiny alias of `repo_inspector.cli` only because the CI workflow
+  still calls it. Switch the workflow to `python -m repo_inspector.cli` (needs a token with the
+  Workflows permission), add the package-install step, then delete `api/app/`.
+- Release v0.1.0 published (pre-release). Issues #2, #4, #5 closed; #3 and #6 partly done and open;
+  #7-#12 are new good-first-issues.
+- NOT verified yet: Docker build/run of the new Dockerfile, new screenshots (the README images show
+  the previous build of the UI, which is visually the same except small wording).
 
 ## Next (in order of impact)
 1. Live demo deployment (see `deployment.md`; needs a hosting account and `GITHUB_TOKEN`).
