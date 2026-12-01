@@ -248,3 +248,9 @@ def test_build_output_folders_are_ignored(tmp_path) -> None:
     write_project(root, {**PROJECT, "build/lib/x.py": "import fastapi", "dist/y.py": "x = 1"})
     snapshot = snapshot_from_directory(root)
     assert not any(p.startswith(("build/", "dist/")) for p in snapshot.files)
+
+
+def test_old_module_path_still_works_as_an_alias() -> None:
+    from app.cli import main as old_main
+
+    assert old_main is cli_main
