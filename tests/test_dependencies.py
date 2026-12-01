@@ -1,4 +1,4 @@
-from app.services.dependencies import parse_dependencies
+from repo_inspector.services.dependencies import parse_dependencies
 
 
 def _by_name(deps):

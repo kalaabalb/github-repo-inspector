@@ -84,7 +84,7 @@ void main() {
       expect(joinNatural(['a']), 'a');
       expect(joinNatural(['a', 'b']), 'a and b');
       expect(joinNatural(['a', 'b', 'c']), 'a, b and c');
-      expect(joinNatural(['a', 'b', 'c', 'd', 'e']), 'a, b, c, d and +1 more');
+      expect(joinNatural(['a', 'b', 'c', 'd', 'e']), 'a, b, c, d and 1 more');
       expect(describeProject(fixtureReport), 'A Flutter application written in Dart, using Flutter.');
     });
 

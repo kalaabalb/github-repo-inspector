@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings
-from app.main import app, create_app
+from repo_inspector.core.config import Settings
+from repo_inspector.main import app, create_app
 
 
 client = TestClient(app)

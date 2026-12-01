@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-inspector"
+version = "0.1.0"
+description = "Plain-English, evidence-backed reports for any codebase. Read-only, works offline."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+keywords = ["static-analysis", "code-quality", "developer-tools", "repository-analysis", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+  "fastapi>=0.110",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# `repo-inspector[server]` adds what is needed to run the web API.
+server = ["uvicorn>=0.30"]
+# Optional AI explanations.
+ai = ["google-genai>=1.0"]
+test = ["pytest>=8"]
+
+[project.scripts]
+repo-inspector = "repo_inspector.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/kalaabalb/github-repo-inspector"
+Issues = "https://github.com/kalaabalb/github-repo-inspector/issues"
+
+[tool.setuptools.packages.find]
+include = ["repo_inspector*"]
+
+[tool.setuptools.package-data]
+repo_inspector = ["data/*.json"]

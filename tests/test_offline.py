@@ -7,20 +7,20 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import repositories as repositories_module
-from app.cli import main as cli_main
-from app.core.config import settings
-from app.main import app
-from app.services.local_source import LocalSourceError, snapshot_from_directory, snapshot_from_zip
-from app.services.markdown_export import health_score, render_markdown
-from app.services.repositories import build_report_from_snapshot
+from repo_inspector.api import repositories as repositories_module
+from repo_inspector.cli import main as cli_main
+from repo_inspector.core.config import settings
+from repo_inspector.main import app
+from repo_inspector.services.local_source import LocalSourceError, snapshot_from_directory, snapshot_from_zip
+from repo_inspector.services.markdown_export import health_score, render_markdown
+from repo_inspector.services.repositories import build_report_from_snapshot
 
 client = TestClient(app)
 
 PROJECT = {
     "README.md": "# Demo\nA FastAPI service.\n",
     "api/requirements.txt": "fastapi>=0.110\npytest==8.0\n",
-    "api/app/main.py": "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/health')\ndef health():\n    return {}\n",
+    "api/repo_inspector/main.py": "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/health')\ndef health():\n    return {}\n",
     "tests/test_main.py": "def test_ok():\n    assert True\n",
 }
 
@@ -91,7 +91,7 @@ def test_zip_rejects_traversal_symlinks_encrypted_and_garbage() -> None:
 
 
 def test_zip_size_and_entry_limits(monkeypatch) -> None:
-    from app.services import local_source
+    from repo_inspector.services import local_source
 
     monkeypatch.setattr(local_source, "settings", dataclasses.replace(settings, local_max_archive_bytes=100))
     with pytest.raises(LocalSourceError):
@@ -104,8 +104,8 @@ def test_zip_size_and_entry_limits(monkeypatch) -> None:
 def test_large_and_binary_files_are_skipped_not_fatal(tmp_path) -> None:
     root = tmp_path / "p"
     write_project(root, PROJECT)
-    (root / "api/app/blob.py").write_bytes(b"\xff\xfe\x00\x00 not utf8")
-    (root / "api/app/big.py").write_text("x = 1\n" * 10_000, encoding="utf-8")
+    (root / "api/repo_inspector/blob.py").write_bytes(b"\xff\xfe\x00\x00 not utf8")
+    (root / "api/repo_inspector/big.py").write_text("x = 1\n" * 10_000, encoding="utf-8")
     report = build_report_from_snapshot(snapshot_from_directory(root))
 
     assert report.source_inspection.files_inspected >= 1
@@ -139,7 +139,7 @@ def test_sample_report_endpoint_serves_a_valid_bundled_report() -> None:
 
 
 def test_docs_sample_matches_bundled_sample() -> None:
-    bundled = Path("api/app/data/sample_report.json").read_text(encoding="utf-8")
+    bundled = Path("api/repo_inspector/data/sample_report.json").read_text(encoding="utf-8")
     assert Path("docs/sample-report.json").read_text(encoding="utf-8") == bundled
     assert Path("client/assets/sample_report.json").read_text(encoding="utf-8") == bundled
 
@@ -152,10 +152,10 @@ def test_markdown_export_is_complete_and_deterministic(tmp_path) -> None:
     text = render_markdown(report)
 
     assert render_markdown(report) == text
-    for heading in ("# Repository report: local/demo", "## Summary", "## Findings", "## Technology stack",
-                    "## Dependencies", "## Evidence boundaries", "## Source inspection"):
+    for heading in ("# Repository report: local/demo", "## Summary", "## Issues", "## Built with",
+                    "## Dependencies", "## What we could not check"):
         assert heading in text
-    assert "| fastapi |" in text
+    assert "| fastapi | >=0.110 | PyPI | runtime |" in text
     assert "local analysis" in text and "Stars / forks" not in text
 
 
@@ -181,3 +181,70 @@ def test_cli_inspect_render_and_sample(tmp_path, capsys) -> None:
 
     assert cli_main(["sample"]) == 0
     assert cli_main(["inspect", str(tmp_path / "missing")]) == 2
+
+
+# --- plain language (kept in step with the Dart client) ---------------------------
+
+def test_plain_language_matches_the_client_wording() -> None:
+    from repo_inspector.services.plain_language import (
+        health_score, join_natural, priority_label, score_sentence, score_verdict,
+    )
+
+    assert health_score({"high": 1}) == 82
+    assert health_score({"high": 1, "medium": 1, "info": 3}) == 74
+    assert health_score({"high": 20}) == 0
+    assert [score_verdict(s) for s in (95, 70, 50, 10)] == [
+        "Looks healthy", "A few things to fix", "Needs attention", "Needs work",
+    ]
+    assert score_sentence({"high": 1}) == "1 thing to look at: 1 to fix now."
+    assert score_sentence({"high": 1, "medium": 1}) == "2 things to look at: 1 to fix now, 1 worth fixing."
+    assert score_sentence({}) == "No problems were found in the files we looked at."
+    assert join_natural(["a", "b", "c"]) == "a, b and c"
+    assert join_natural(["a", "b", "c", "d", "e"]) == "a, b, c, d and 1 more"
+    assert [priority_label(s) for s in ("high", "medium", "low", "info")] == [
+        "Fix now", "Worth fixing", "Minor", "Good to know",
+    ]
+
+
+def test_describe_project_keeps_proper_nouns(tmp_path) -> None:
+    from repo_inspector.services.plain_language import describe_project
+
+    write_project(tmp_path / "demo", PROJECT)
+    report = build_report_from_snapshot(snapshot_from_directory(tmp_path / "demo"))
+    text = describe_project(report)
+    assert text.endswith("using FastAPI.")
+    assert "written in Python" in text
+
+
+def test_terminal_summary_is_short_and_readable(tmp_path) -> None:
+    from repo_inspector.services.markdown_export import render_terminal
+
+    write_project(tmp_path / "demo", PROJECT)
+    report = build_report_from_snapshot(snapshot_from_directory(tmp_path / "demo"))
+    text = render_terminal(report)
+    assert "Health" in text and "/100" in text and "Built with" in text
+    assert len(text.splitlines()) < 30
+
+
+def test_cli_defaults_to_the_current_folder_and_prints_a_summary(tmp_path, capsys, monkeypatch) -> None:
+    write_project(tmp_path / "demo", PROJECT)
+    monkeypatch.chdir(tmp_path / "demo")
+    assert cli_main(["inspect"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("local/demo") and "Health" in out
+
+
+def test_cli_version(capsys) -> None:
+    import pytest as _pytest
+
+    with _pytest.raises(SystemExit) as exit_info:
+        cli_main(["--version"])
+    assert exit_info.value.code == 0
+    assert "repo-inspector" in capsys.readouterr().out
+
+
+def test_build_output_folders_are_ignored(tmp_path) -> None:
+    root = tmp_path / "p"
+    write_project(root, {**PROJECT, "build/lib/x.py": "import fastapi", "dist/y.py": "x = 1"})
+    snapshot = snapshot_from_directory(root)
+    assert not any(p.startswith(("build/", "dist/")) for p in snapshot.files)

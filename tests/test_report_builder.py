@@ -1,12 +1,12 @@
-from app.schemas.analysis import (
+from repo_inspector.schemas.analysis import (
     AnalysisLimitations,
     AnalysisReport,
     DetectedSignal,
     ProjectStructure,
     RepositoryCharacteristics,
 )
-from app.schemas.repository import RepositoryMetadata
-from app.services.report_builder import build_project_report
+from repo_inspector.schemas.repository import RepositoryMetadata
+from repo_inspector.services.report_builder import build_project_report
 
 
 def signal(name: str, category: str, *evidence: str) -> DetectedSignal:

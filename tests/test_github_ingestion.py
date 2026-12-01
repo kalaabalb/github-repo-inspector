@@ -6,8 +6,8 @@ from contextlib import contextmanager
 import httpx
 import pytest
 
-from app.core.config import settings
-from app.integrations.github import (
+from repo_inspector.core.config import settings
+from repo_inspector.integrations.github import (
     GitHubAPIError,
     GitHubClient,
     GitHubRateLimitError,
@@ -15,8 +15,8 @@ from app.integrations.github import (
     _raise_for_github_response,
     _trusted_archive_redirect,
 )
-from app.schemas.repository import RepositoryMetadata
-from app.services.repositories import InspectionCache, RepositoryReference, RepositoryService
+from repo_inspector.schemas.repository import RepositoryMetadata
+from repo_inspector.services.repositories import InspectionCache, RepositoryReference, RepositoryService
 
 
 def metadata() -> RepositoryMetadata:
@@ -328,3 +328,18 @@ def test_upstream_429_preserves_existing_safe_rate_limit_behavior(caplog) -> Non
         "retry-after": "30",
     }
     assert "secret-token" not in caplog.text
+
+
+def test_github_token_is_sent_only_to_the_api_host(monkeypatch) -> None:
+    import dataclasses
+
+    from repo_inspector.integrations import github
+
+    monkeypatch.setattr(github, "settings", dataclasses.replace(github.settings, github_token=None))
+    assert "Authorization" not in github._request_headers("https://api.github.com/repos/o/r")
+
+    monkeypatch.setattr(github, "settings", dataclasses.replace(github.settings, github_token="test-token"))
+    assert github._request_headers("https://api.github.com/repos/o/r")["Authorization"] == "Bearer test-token"
+    # A redirect to the archive host must never receive the token.
+    assert "Authorization" not in github._request_headers("https://codeload.github.com/o/r/legacy.tar.gz/main")
+    assert "Authorization" not in github._request_headers("https://evil.example/x")

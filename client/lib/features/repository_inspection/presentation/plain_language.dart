@@ -68,12 +68,12 @@ String scoreSentence(HealthSummary summary) {
   return '$total ${_plural(total, 'thing')} to look at: ${parts.join(', ')}.';
 }
 
-/// "a, b and c" (at most four names, then "+N more").
+/// "a, b and c" (at most four names, then "and N more").
 String joinNatural(List<String> items, {int max = 4}) {
   if (items.isEmpty) return '';
   final shown = items.take(max).toList();
   final extra = items.length - shown.length;
-  if (extra > 0) shown.add('+$extra more');
+  if (extra > 0) return '${shown.join(', ')} and $extra more';
   if (shown.length == 1) return shown.first;
   return '${shown.sublist(0, shown.length - 1).join(', ')} and ${shown.last}';
 }

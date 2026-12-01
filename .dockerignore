@@ -1,0 +1,11 @@
+.git
+.github
+client
+docs
+tests
+scripts
+infra
+**/__pycache__
+**/.venv
+**/.env
+.pytest_cache

@@ -1,7 +1,7 @@
-from app.schemas.analysis import AnalysisLimitations, RepositorySnapshot
-from app.schemas.repository import RepositoryMetadata
-from app.services.ai.prompts import build_explanation_prompt
-from app.services.analyzer import analyze_repository
+from repo_inspector.schemas.analysis import AnalysisLimitations, RepositorySnapshot
+from repo_inspector.schemas.repository import RepositoryMetadata
+from repo_inspector.services.ai.prompts import build_explanation_prompt
+from repo_inspector.services.analyzer import analyze_repository
 
 
 def snapshot(files: list[str], contents: dict[str, str] | None = None, sizes: dict[str, int] | None = None) -> RepositorySnapshot:
@@ -62,7 +62,7 @@ def test_secret_values_are_redacted_from_findings_and_ai_input() -> None:
 
     findings_json = report.model_dump_json()
     assert secret not in findings_json
-    project_report = __import__("app.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
+    project_report = __import__("repo_inspector.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
     assert secret not in build_explanation_prompt(project_report)
     assert any(finding.category == "security" for finding in report.findings)
 
@@ -112,7 +112,7 @@ def test_limitation_information_is_preserved() -> None:
     )
     report = analyze_repository(snapshot(["README.md"], {"README.md": "# Project"}))
     report.limitations = limitations
-    project_report = __import__("app.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
+    project_report = __import__("repo_inspector.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
 
     assert project_report.limitations == limitations
 
@@ -199,7 +199,7 @@ def test_readiness_and_architecture_observations_use_existing_report_findings() 
     assert {"ci_not_detected", "environment_template_not_detected", "deployment_configuration_detected"} <= ids
     assert {"api_boundary_observed", "monorepo_structure_observed"} <= ids
 
-    project_report = __import__("app.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
+    project_report = __import__("repo_inspector.services.report_builder", fromlist=["build_project_report"]).build_project_report(report)
     assert any("CI configuration" in item for item in project_report.trust_context.potential_issues)
     assert project_report.trust_context.not_verified
     assert all("not detected" in item.lower() for item in project_report.trust_context.not_verified)
@@ -354,3 +354,18 @@ def test_http_client_usage_is_not_reported_as_a_server_api_boundary() -> None:
     ids = {finding.id for finding in report.findings}
     assert "http_client_usage_observed" in ids
     assert "api_boundary_observed" not in ids
+
+
+def test_generated_platform_folders_do_not_trigger_maintainability_noise() -> None:
+    deep = "android/app/src/main/kotlin/com/example/app/deep/MainActivity.kt"
+    report = analyze_repository(snapshot(
+        ["README.md", deep, "ios/Runner/AppDelegate.swift", "src/module.py"],
+        {
+            "README.md": "A tool.",
+            deep: "\n".join("// TODO: set your own id" for _ in range(8)),
+            "src/module.py": "def run():\n    return True\n",
+        },
+        {deep: 100_001},
+    ))
+
+    assert not {"large_file", "deep_path", "todo_markers"} & {finding.id for finding in report.findings}

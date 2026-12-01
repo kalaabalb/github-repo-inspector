@@ -3,12 +3,12 @@ from collections.abc import Callable
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_repository_service
-from app.main import app
-from app.schemas.analysis import RepositorySnapshot
-from app.schemas.report import ProjectReport
-from app.schemas.repository import RepositoryMetadata
-from app.services.repositories import (
+from repo_inspector.api.dependencies import get_repository_service
+from repo_inspector.main import app
+from repo_inspector.schemas.analysis import RepositorySnapshot
+from repo_inspector.schemas.report import ProjectReport
+from repo_inspector.schemas.repository import RepositoryMetadata
+from repo_inspector.services.repositories import (
     InspectionCache,
     RepositoryAnalysisError,
     RepositoryReference,
@@ -154,7 +154,7 @@ def test_github_failures_map_to_safe_http_errors(
     expected_status: int,
     expected_detail: str,
 ) -> None:
-    from app.integrations import github
+    from repo_inspector.integrations import github
 
     service_override(getattr(github, error_name)())
 
@@ -208,7 +208,7 @@ def test_repository_service_orchestrates_metadata_snapshot_and_analyzer() -> Non
 
 def test_inspection_cache_hit_avoids_repeated_repository_work(monkeypatch) -> None:
     import asyncio
-    import app.services.repositories as repository_module
+    import repo_inspector.services.repositories as repository_module
 
     class CountingGitHubClient:
         metadata_calls = 0

@@ -3,27 +3,27 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_ai_provider, get_repository_service
-from app.main import app
-from app.schemas.analysis import DetectedSignal, Finding
-from app.schemas.ai import AIProjectExplanation
-from app.schemas.report import ProjectReport
-from app.services.ai.gemini import GeminiProvider
-from app.services.ai.prompts import (
+from repo_inspector.api.dependencies import get_ai_provider, get_repository_service
+from repo_inspector.main import app
+from repo_inspector.schemas.analysis import DetectedSignal, Finding
+from repo_inspector.schemas.ai import AIProjectExplanation
+from repo_inspector.schemas.report import ProjectReport
+from repo_inspector.services.ai.gemini import GeminiProvider
+from repo_inspector.services.ai.prompts import (
     MAX_PROMPT_CHARS,
     PromptTooLargeError,
     build_explanation_prompt,
     compact_report,
 )
-from app.services.ai.provider import (
+from repo_inspector.services.ai.provider import (
     AIProviderError,
     AIProviderNetworkError,
     AIProviderRateLimitError,
     AIProviderUnavailableError,
 )
-from app.services.ai.service import AIExplanationService
-from app.services.report_builder import build_project_report
-from app.services.repositories import RepositoryReference
+from repo_inspector.services.ai.service import AIExplanationService
+from repo_inspector.services.report_builder import build_project_report
+from repo_inspector.services.repositories import RepositoryReference
 from test_report_builder import analysis_fixture, signal
 
 
@@ -143,7 +143,7 @@ def test_missing_gemini_key_is_unavailable_without_network(monkeypatch) -> None:
     def unexpected_client(*args, **kwargs):
         raise AssertionError("Gemini client must not be created without a key")
 
-    monkeypatch.setattr("app.services.ai.gemini.genai.Client", unexpected_client)
+    monkeypatch.setattr("repo_inspector.services.ai.gemini.genai.Client", unexpected_client)
 
     with pytest.raises(AIProviderUnavailableError):
         asyncio.run(GeminiProvider(api_key=None).generate_project_explanation("prompt"))
@@ -281,7 +281,7 @@ def test_prompt_defends_against_repository_text_instructions() -> None:
 def test_prompt_budget_is_enforced(monkeypatch) -> None:
     report = project_report()
     monkeypatch.setattr(
-        "app.services.ai.prompts.MAX_PROMPT_CHARS",
+        "repo_inspector.services.ai.prompts.MAX_PROMPT_CHARS",
         100,
     )
 

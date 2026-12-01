@@ -1,8 +1,8 @@
 import pytest
 
-from app.schemas.analysis import RepositorySnapshot
-from app.schemas.repository import RepositoryMetadata
-from app.services.analyzer import analyze_repository
+from repo_inspector.schemas.analysis import RepositorySnapshot
+from repo_inspector.schemas.repository import RepositoryMetadata
+from repo_inspector.services.analyzer import analyze_repository
 
 
 def repository_snapshot(
@@ -206,7 +206,7 @@ def _frameworks(report) -> list[str]:
 def test_flutter_is_detected_in_a_monorepo_subdirectory() -> None:
     report = analyze_repository(
         repository_snapshot(
-            ["client/pubspec.yaml", "client/lib/main.dart", "api/app/main.py"],
+            ["client/pubspec.yaml", "client/lib/main.dart", "api/repo_inspector/main.py"],
             ["client", "client/lib", "api"],
             {"client/pubspec.yaml": "dependencies:\n  flutter:\n    sdk: flutter\n"},
         )
