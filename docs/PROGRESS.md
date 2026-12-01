@@ -34,3 +34,26 @@ Handoff note for the current implementation. Product and architecture decisions 
 
 - ZIP/folder picking in the Flutter UI and loading saved report files are future client work.
 - A hosted public demo still needs an owner-provided hosting account/domain and GitHub token.
+
+## Since the client verification (needs a fresh verification pass)
+- Python package renamed `app` -> `repo_inspector`; `api/pyproject.toml` adds the `repo-inspector`
+  command (`pipx install "git+https://github.com/kalaabalb/github-repo-inspector.git#subdirectory=api"`).
+  CLI: `repo-inspector inspect [folder|zip]` prints a short terminal summary (`-f markdown|json`).
+- `services/plain_language.py` mirrors the Dart plain-language layer; Markdown export mirrors the client's.
+- Generated platform folders (android/ios/macos/...) no longer trigger deep-path/TODO findings.
+- `GITHUB_TOKEN` support (only sent to api.github.com); `docs/deployment.md` for the live demo.
+- Dockerfile runs as non-root with a healthcheck.
+- API tests: 125 passing in the authoring environment. The Dart change in this step is tiny
+  ("and N more" wording) and has not been compiled.
+
+## Next (in order of impact)
+1. Live demo deployment (see `deployment.md`; needs a hosting account and `GITHUB_TOKEN`).
+2. Client: pick a ZIP/folder and analyse it through the local API; save/open reports as files
+   (needs a file picker package or browser API).
+3. Maven/Gradle dependency parsing; more languages and ecosystems; GitLab support.
+4. Publish a GitHub release (v0.1.0) and add the PyPI/pipx install to the README once published.
+
+## Needs the owner
+- Hosting account / domain for the public demo; `GITHUB_TOKEN` for it.
+- Confirm the license holder name.
+

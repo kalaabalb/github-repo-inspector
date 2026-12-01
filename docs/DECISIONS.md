@@ -10,7 +10,7 @@ When GitHub is unreachable the tools say so and point at the offline commands.
 *Why:* trust (nothing leaves your machine), speed to first result, and demos that cannot break.
 
 ## D2. A CLI is a first-class interface
-`python -m app.cli inspect <folder|zip>` prints a Markdown report. Developers share terminal
+`python -m repo_inspector.cli inspect <folder|zip>` prints a Markdown report. Developers share terminal
 output and CI logs; a one-line command is the fastest "try it in a minute".
 
 ## D3. Local analysis reuses the GitHub limits and analyzer
@@ -47,8 +47,8 @@ It also de-duplicates concurrent identical requests. No second cache was added.
 (`markdown_export.health_score`) and the client (`healthScore`). Tests pin both to the same values.
 
 ## D10. The bundled sample is generated from this repository
-`docs/sample-report.json` (identical to `api/app/data/sample_report.json`, enforced by a test)
-is the real output of `python -m app.cli inspect ..` on a local checkout, tagged `local`.
+`docs/sample-report.json` (identical to `api/repo_inspector/data/sample_report.json`, enforced by a test)
+is the real output of `python -m repo_inspector.cli inspect ..` on a local checkout, tagged `local`.
 It is regenerated with `scripts/generate_sample.sh`, never edited by hand. No screenshots
 are committed until they are taken from the running app.
 
@@ -85,3 +85,24 @@ the sample still works.
 ## D17. Sharing is copy-to-clipboard first
 Copy short summary / Markdown / JSON need no packages and work on every platform. Saving a
 file and picking a ZIP need a package or browser API and are left to the platform step.
+
+## D18. The Python package is `repo_inspector`, installable, with a `repo-inspector` command
+It was `app`, which would collide with other packages on install. `api/pyproject.toml` ships the
+CLI as a console script and bundles the sample report as package data, so
+`pipx install "git+https://github.com/kalaabalb/github-repo-inspector.git#subdirectory=api"`
+works. The CLI imports no web framework at start-up for the `sample` command and defaults to a
+short terminal summary (`--format text`) because most people want an answer, not a document.
+
+## D19. Generated platform folders are not "the author's design"
+`android/`, `ios/`, `macos/` and the Flutter `windows|linux/runner|flutter` folders are excluded
+from deep-path, large-file and TODO checks. *Why:* a fresh Flutter project reported "unusually
+deep paths" and "unresolved-work markers" for template code nobody wrote.
+
+## D20. Python and Dart say the same thing
+`services/plain_language.py` mirrors `presentation/plain_language.dart` (labels, score, wording),
+and tests on both sides pin the same expected strings.
+
+## D21. `GITHUB_TOKEN` is optional but documented as required for a public demo
+Each inspection makes two GitHub API calls (metadata and the archive request), so one IP gets
+about 30 per hour unauthenticated. The token is sent only to the API host and never forwarded on
+the archive redirect. See `docs/deployment.md`.

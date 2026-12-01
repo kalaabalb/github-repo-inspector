@@ -1,12 +1,25 @@
-# GitHub Repository Inspector
+# Repo Inspector
 
-An AI-powered developer tool that will turn a public GitHub repository into an understandable technical report.
+**Understand any codebase in about a minute.** Give it a GitHub link, a folder or a ZIP and get a plain-English report: what the project is, what it is built with, and what to fix first. Read-only (your code is never run), evidence-backed, and it works offline for local folders and ZIPs.
 
 [![CI](https://github.com/kalaabalb/github-repo-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/kalaabalb/github-repo-inspector/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 
 ![GitHub Repository Inspector report summary](docs/images/summary.png)
+
+## Try it in a minute
+
+**Command line** (Python 3.12+):
+
+```bash
+pipx install "git+https://github.com/kalaabalb/github-repo-inspector.git#subdirectory=api"
+repo-inspector inspect .                      # short summary of the current folder
+repo-inspector inspect ./project.zip -f markdown -o report.md
+repo-inspector inspect --github owner/repo    # needs internet
+```
+
+**Web app:** see [Run the API](#run-the-api) and [Run the Flutter Client](#run-the-flutter-client). The start screen has a **Try a sample report** button that works with no network and no API.
 
 ## Status
 
@@ -23,14 +36,15 @@ AI configuration is optional. Set `GEMINI_API_KEY` and, optionally, `GEMINI_MODE
 Everything that does not need GitHub works without internet:
 
 ```bash
-cd api
-python -m app.cli inspect ../my-project                 # a local folder -> Markdown on stdout
-python -m app.cli inspect ./project.zip -o report.md    # a ZIP archive -> Markdown file
-python -m app.cli inspect ../my-project -f json -o r.json
-python -m app.cli render r.json                         # saved JSON report -> Markdown
-python -m app.cli sample                                # the bundled sample report
-python -m app.cli inspect --github owner/repo           # needs internet (set GITHUB_TOKEN for rate limits)
+repo-inspector inspect ../my-project                   # a folder: short summary in the terminal
+repo-inspector inspect ./project.zip -f markdown -o report.md
+repo-inspector inspect ../my-project -f json -o r.json
+repo-inspector render r.json                           # saved JSON report -> Markdown
+repo-inspector sample                                  # the bundled sample report
+repo-inspector inspect --github owner/repo             # needs internet
 ```
+
+Without installing, from a checkout: `cd api && PYTHONPATH=. python -m repo_inspector.cli inspect ..`.
 
 The same analysis is available over HTTP: `POST /api/v1/repositories/inspect-archive` takes a ZIP as the raw request body, and `GET /api/v1/sample-report` returns the bundled sample. Local analysis uses the same analyzer and size limits as GitHub analysis. Folders and ZIPs are only read, never extracted to disk, executed or installed; path traversal, symlinks, encrypted entries, oversized archives and archives with too many entries are rejected or skipped. Reports from local analysis are labelled `source: "local"` and have no stars, forks or branch. If GitHub cannot be reached, the CLI says so and points at the offline commands.
 
@@ -44,7 +58,7 @@ Declared dependencies are parsed from `requirements*.txt`, `pyproject.toml` (PEP
 - Detection is rule-based (imports, manifests, markers). It can miss technologies and can occasionally flag something that is not really used. Findings carry evidence so you can check them.
 - The health score is a heuristic from finding severities, not a measure of quality or security.
 - No vulnerability scanning, license checking, dependency resolution, code execution or type checking.
-- Only public GitHub repositories are supported (not GitLab or Bitbucket).
+- Only public GitHub repositories are supported (not GitLab or Bitbucket). Without a `GITHUB_TOKEN`, GitHub limits the API to 60 requests per hour per IP (about 30 inspections); local folders and ZIPs are not affected.
 - AI explanations are optional, depend on a third party, can be wrong, and only see the structured report, never raw source.
 
 ## Static Codebase Health
@@ -82,7 +96,7 @@ scripts/ Development scripts added later
 python -m venv api/.venv
 source api/.venv/bin/activate
 pip install -r api/requirements.txt
-uvicorn app.main:app --app-dir api --reload
+uvicorn repo_inspector.main:app --app-dir api --reload
 ```
 
 The health endpoint is available at `http://127.0.0.1:8000/health`.
@@ -171,7 +185,7 @@ when Gemini is not configured. Inspection itself does not require an AI key.
 ## Sample generated report
 
 [`docs/sample-report.json`](docs/sample-report.json) is the real output of
-`python -m app.cli inspect ..` run offline on a local checkout of this repository
+`python -m repo_inspector.cli inspect ..` run offline on a local checkout of this repository
 (`source: "local"`). It is also served by `GET /api/v1/sample-report` and is regenerated
 with `scripts/generate_sample.sh`; it is never edited by hand. Findings change as the
 code changes, so it is an example of the report shape, not a promise of current results.
