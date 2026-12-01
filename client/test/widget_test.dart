@@ -371,4 +371,39 @@ void main() {
     expect(find.byTooltip('Share or copy this report'), findsOneWidget);
     handle.dispose();
   });
+
+  testWidgets('finding rows announce severity, confidence and evidence', (
+    tester,
+  ) async {
+    useScreen(tester);
+    final handle = tester.ensureSemantics();
+    final api = FakeRepositoryApi(report: richReport);
+    await loadReport(tester, api);
+
+    await openTab(tester, 'Issues');
+    expect(find.text('Medium confidence'), findsWidgets);
+    expect(
+      find.bySemanticsLabel(RegExp('Severity: Fix now')),
+      findsWidgets,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('Confidence: Medium')),
+      findsWidgets,
+    );
+    expect(find.byTooltip('Share or copy this report'), findsOneWidget);
+    expect(find.byTooltip('Inspect another repository'), findsOneWidget);
+
+    await tester.tap(find.text('Potential credential exposed'));
+    await settle(tester);
+
+    expect(find.text('WHY IT MATTERS'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('Evidence for Potential credential exposed'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('config.py'), findsOneWidget);
+    handle.dispose();
+  });
 }
