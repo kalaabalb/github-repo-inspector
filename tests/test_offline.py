@@ -234,6 +234,44 @@ def test_cli_defaults_to_the_current_folder_and_prints_a_summary(tmp_path, capsy
     assert out.startswith("local/demo") and "Health" in out
 
 
+@pytest.mark.parametrize("fmt", ["text", "markdown", "json"])
+def test_cli_fail_under_keeps_report_and_accepts_exact_score(tmp_path, capsys, fmt) -> None:
+    root = tmp_path / "demo"
+    write_project(root, {"main.py": "print('hello')\n"})
+    report = build_report_from_snapshot(snapshot_from_directory(root))
+    score = health_score(report.health_summary.severity_counts)
+    assert score < 100
+    args = ["inspect", str(root), "--format", fmt, "--fail-under"]
+
+    assert cli_main([*args, str(score + 1)]) == 1
+    captured = capsys.readouterr()
+    assert f"Health score {score} is below {score + 1}" in captured.err
+    if fmt == "json":
+        assert json.loads(captured.out)["repository"]["full_name"] == "local/demo"
+    else:
+        assert "local/demo" in captured.out
+
+    assert cli_main([*args, str(score)]) == 0
+    assert capsys.readouterr().err == ""
+    assert cli_main([*args, "0"]) == 0
+
+
+def test_cli_fail_under_writes_report_even_when_below_threshold(tmp_path, capsys) -> None:
+    archive = tmp_path / "demo.zip"
+    archive.write_bytes(make_zip({"main.py": "print('hello')\n"}))
+    output = tmp_path / "report.json"
+    assert cli_main(["inspect", str(archive), "-f", "json", "-o", str(output), "--fail-under", "100"]) == 1
+    assert json.loads(output.read_text(encoding="utf-8"))["repository"]["source"] == "local"
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("score", ["-1", "101", "abc"])
+def test_cli_fail_under_rejects_invalid_scores(score) -> None:
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["inspect", "--fail-under", score])
+    assert exc.value.code == 2
+
+
 def test_cli_version(capsys) -> None:
     import pytest as _pytest
 

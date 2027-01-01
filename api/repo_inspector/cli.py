@@ -23,7 +23,7 @@ from pathlib import Path
 from repo_inspector import __version__
 from repo_inspector.schemas.report import ProjectReport
 from repo_inspector.services.local_source import LocalSourceError, snapshot_from_directory, snapshot_from_zip
-from repo_inspector.services.markdown_export import render_markdown, render_terminal
+from repo_inspector.services.markdown_export import health_score, render_markdown, render_terminal
 from repo_inspector.services.repositories import (
     InvalidRepositoryUrlError,
     RepositoryAnalysisError,
@@ -68,6 +68,10 @@ def main(argv: list[str] | None = None) -> int:
     inspect.add_argument("--github", metavar="OWNER/REPO", help="Fetch from GitHub instead (needs internet).")
     inspect.add_argument("-f", "--format", choices=["text", "markdown", "json"], default="text")
     inspect.add_argument("-o", "--output", help="Write to a file instead of stdout.")
+    inspect.add_argument(
+        "--fail-under", type=int, metavar="SCORE",
+        help="Exit with status 1 if the health score is below SCORE (0-100).",
+    )
 
     render = sub.add_parser("render", help="Render a saved JSON report as text or Markdown (offline).")
     render.add_argument("report", help="Path to a JSON report.")
@@ -79,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     sample.add_argument("-o", "--output")
 
     args = parser.parse_args(argv)
+    if args.command == "inspect" and args.fail_under is not None and not 0 <= args.fail_under <= 100:
+        inspect.error("--fail-under must be between 0 and 100")
     try:
         if args.command == "render":
             report = ProjectReport.model_validate(json.loads(Path(args.report).read_text(encoding="utf-8")))
@@ -100,6 +106,11 @@ def main(argv: list[str] | None = None) -> int:
                     raise LocalSourceError(f"Not a folder or .zip file: {args.path}")
                 report = build_report_from_snapshot(snapshot)
             _emit(report, args.format, args.output)
+            if args.fail_under is not None:
+                score = health_score(report.health_summary.severity_counts)
+                if score < args.fail_under:
+                    print(f"Health score {score} is below {args.fail_under}.", file=sys.stderr)
+                    return 1
     except LocalSourceError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
