@@ -44,6 +44,8 @@ repo-inspector sample                                  # the bundled sample repo
 repo-inspector inspect --github owner/repo             # needs internet
 ```
 
+For a CI check, run `repo-inspector inspect . --fail-under 80`. Choose an integer from 0 to 100. A score below the threshold exits with code 1 and explains why on stderr. A score at or above it exits with code 0. The report is still written in the requested format, so you can save it with `-o` or pipe JSON to another tool.
+
 Without installing, from a checkout: `cd api && PYTHONPATH=. python -m repo_inspector.cli inspect ..`.
 
 The same analysis is available over HTTP: `POST /api/v1/repositories/inspect-archive` takes a ZIP as the raw request body, and `GET /api/v1/sample-report` returns the bundled sample. Local analysis uses the same analyzer and size limits as GitHub analysis. Folders and ZIPs are only read, never extracted to disk, executed or installed; path traversal, symlinks, encrypted entries, oversized archives and archives with too many entries are rejected or skipped. Reports from local analysis are labelled `source: "local"` and have no stars, forks or branch. If GitHub cannot be reached, the CLI says so and points at the offline commands.
